@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>💬 شات احترافي</title>
+<style>
+* {margin:0;padding:0;box-sizing:border-box;font-family:"Segoe UI", Tahoma, Geneva, Verdana,sans-serif;}
+body,html{height:100%;width:100%;overflow:hidden;background:#111;}
+.chat-container{width:100%;height:100vh;background:url('44272d64-52cb-4c3e-8e44-d9b8f85f0789.png') center center/cover no-repeat;display:flex;flex-direction:column;}
+#loginScreen{
+  position:absolute;top:0;left:0;width:100%;height:100%;
+  display:flex;justify-content:center;align-items:center;
+  background:linear-gradient(135deg, rgba(30,60,114,0.9), rgba(42,82,152,0.9));
+  flex-direction:column;z-index:2000;padding:20px;
+}
+#loginScreen input[type="text"]{
+  padding:14px;border-radius:12px;border:none;margin:10px;width:300px;max-width:90%;font-size:16px;
+}
+#loginScreen input[type="file"]{display:none;}
+#loginScreen label, #loginScreen button{
+  padding:12px 20px;margin:8px;border-radius:12px;border:none;cursor:pointer;
+  background:#2a5298;color:#fff;font-size:16px;transition:0.3s;width:250px;max-width:90%;text-align:center;
+}
+#loginScreen label:hover,#loginScreen button:hover{background:#1e3c72;}
+#loginScreen img{
+  width:120px;height:120px;border-radius:50%;object-fit:cover;margin:15px 0;display:none;border:3px solid #fff;
+}
+.chat-header{background:rgba(42,82,152,0.8);color:#fff;padding:15px;text-align:center;font-size:22px;font-weight:bold;display:flex;justify-content:space-between;align-items:center;}
+.chat-header button{background:#ff4444;padding:6px 12px;border-radius:8px;font-size:14px;cursor:pointer;}
+.chat-header button:hover{background:#cc0000;}
+.chat-messages{flex:1;padding:15px;overflow-y:auto;display:flex;flex-direction:column;position:relative;}
+.message{margin-bottom:12px;max-width:75%;padding:10px 15px;border-radius:15px;line-height:1.4;word-wrap:break-word;animation:fadeIn 0.4s ease;display:flex;align-items:center;gap:10px;position:relative;}
+.user-message{margin-left:auto;background:linear-gradient(135deg,#1d976c,#93f9b9);}
+.bot-message{margin-right:auto;background:linear-gradient(135deg,#ff512f,#dd2476);}
+.system-message{margin:10px auto;padding:15px 20px;max-width:90%;background:#ffeb3b;color:#000;border-radius:12px;text-align:center;font-weight:bold;box-shadow:0 0 10px #ffeb3baa;animation:fadeIn 0.5s ease;position:absolute;top:20px;left:50%;transform:translateX(-50%);z-index:1000;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:translateY(0);}}
+.chat-input{display:flex;border-top:1px solid #333;padding:10px;gap:8px;background:rgba(0,0,0,0.5);}
+.chat-input input[type="text"]{flex:1;padding:14px;border:none;border-radius:10px;outline:none;font-size:14px;}
+.chat-input input[type="file"]{display:none;}
+.chat-input button, .chat-input label{
+  background:#2a5298;color:#fff;border:none;padding:0 14px;border-radius:10px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:14px;transition:0.3s;
+}
+.chat-input button:hover,.chat-input label:hover{background:#1e3c72;}
+.message img{max-width:100px;max-height:100px;border-radius:10px;cursor:pointer;transition:0.3s;}
+.message audio{width:150px;margin-top:5px;}
+.user-info{display:flex;flex-direction:column;cursor:pointer;}
+.user-name{background:rgba(0,0,0,0.5);color:#fff;padding:2px 6px;border-radius:6px;font-size:12px;text-align:center;}
+.user-avatar{width:40px;height:40px;border-radius:50%;object-fit:cover;border:2px solid #fff;}
+.image-viewer{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.85);display:flex;justify-content:center;align-items:center;visibility:hidden;opacity:0;transition:0.3s;z-index:1000;}
+.image-viewer.active{visibility:visible;opacity:1;}
+.image-viewer img{max-width:90%;max-height:90%;border-radius:12px;box-shadow:0 0 20px rgba(255,255,255,0.3);}
+.close-btn{position:absolute;top:20px;right:20px;background:#ff4444;color:#fff;border:none;padding:8px 12px;border-radius:8px;cursor:pointer;font-size:16px;}
+.close-btn:hover{background:#cc0000;}
+#recordTimer{margin-left:8px;color:#fff;font-weight:bold;font-size:14px;}
+@media(max-width:600px){
+  #loginScreen input[type="text"], #loginScreen label, #loginScreen button{width:90%;font-size:14px;padding:10px;}
+  .chat-input button,.chat-input label{padding:0 8px;font-size:12px;}
+  .chat-header{font-size:18px;}
+}
+</style>
+</head>
+<body>
+
+<div id="loginScreen">
+  <input type="text" id="username" placeholder="اكتب اسمك...">
+  <input type="file" id="avatarInput" accept="image/*">
+  <label for="avatarInput">📷 اختر صورة شخصية</label>
+  <img id="avatarPreview" src="">
+  <button onclick="login()">دخول الشات</button>
+</div>
+
+<div class="chat-container" id="chatContainer" style="display:none;">
+  <div class="chat-header">
+    💬 شات احترافي
+    <button onclick="logout()">خروج</button>
+  </div>
+  <div class="chat-messages" id="chatMessages"></div>
+  <div class="chat-input">
+    <input type="text" id="userInput" placeholder="اكتب رسالتك...">
+    <input type="file" id="imageInput" accept="image/*">
+    <label for="imageInput">📷</label>
+    <button id="recordBtn">🎤</button>
+    <span id="recordTimer">0s</span>
+    <button onclick="sendMessage()">إرسال</button>
+  </div>
+</div>
+
+<div class="image-viewer" id="imageViewer">
+  <button class="close-btn" onclick="closeImage()">✖</button>
+  <img id="viewerImg" src="">
+</div>
+
+<audio id="notifySound" src="https://actions.google.com/sounds/v1/cartoon/wood_plank_flicks.ogg" preload="auto"></audio>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-app.js";
+import { getDatabase, ref, push, onValue, remove, query, orderByChild } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBAg1lDi1bJJ2XOw5AESXWAWEZMqD9fs1Y",
+  authDomain: "sam1-325fc.firebaseapp.com",
+  databaseURL: "https://sam1-325fc-default-rtdb.firebaseio.com",
+  projectId: "sam1-325fc",
+  storageBucket: "sam1-325fc.appspot.com",
+  messagingSenderId: "1028507001776",
+  appId: "1:1028507001776:web:7b758b6753497b6bdeac75",
+  measurementId: "G-RT2BTPY1ZS"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+</script>
+
+<script>
+let username = "", avatar = "";
+const chatMessages = document.getElementById("chatMessages");
+const userInput = document.getElementById("userInput");
+const imageInput = document.getElementById("imageInput");
+const imageViewer = document.getElementById("imageViewer");
+const viewerImg = document.getElementById("viewerImg");
+const notifySound = document.getElementById("notifySound");
+const recordTimer = document.getElementById("recordTimer");
+let mediaRecorder, audioChunks = [], recordInterval;
+
+const rules = [
+"روح نام لمدة 1 دقيقة.","روح اتفرج على حالك بالمراية.","اضرب حالك كف خفيف.",
+"احكي لحالك شو مالك واضرب حالك كف وسط.","قول لحالك بتحبني جاوب اه بشده.",
+"قول لا امك بحبك يما والله بحبك من خلال المكالمة.",
+"قول ل امك سامحيني يما انا بحبك بس مش بئيدي.","قول ل امك الله يحفظك ويفرحك فيني يارب."
+];
+
+window.onload = function(){
+  const savedName = localStorage.getItem("chatUsername");
+  const savedAvatar = localStorage.getItem("chatAvatar");
+  if(savedName){
+    username = savedName; avatar = savedAvatar;
+    document.getElementById("loginScreen").style.display="none";
+    document.getElementById("chatContainer").style.display="flex";
+    loadMessages();
+  }
+}
+
+document.getElementById("avatarInput").addEventListener("change",function(){
+  const file=this.files[0]; if(!file) return;
+  const reader=new FileReader();
+  reader.onload=function(e){document.getElementById("avatarPreview").src=e.target.result;document.getElementById("avatarPreview").style.display="block";}
+  reader.readAsDataURL(file);
+});
+
+function login(){
+  const nameInput=document.getElementById("username").value.trim();
+  if(!nameInput){alert("ادخل اسمك"); return;}
+  username=nameInput;
+  avatar=document.getElementById("avatarPreview").src || "";
+  localStorage.setItem("chatUsername", username);
+  localStorage.setItem("chatAvatar", avatar);
+  document.getElementById("loginScreen").style.display="none";
+  document.getElementById("chatContainer").style.display="flex";
+  loadMessages();
+}
+
+function logout(){
+  localStorage.removeItem("chatUsername");
+  localStorage.removeItem("chatAvatar");
+  location.reload();
+}
+
+function playNotify(){notifySound.currentTime=0;notifySound.play();}
+
+function addMessage(content,sender,type="text",timestamp=Date.now()){
+  const msg=document.createElement("div"); 
+  msg.classList.add("message",sender==="user"?"user-message":"bot-message");
+
+  if(sender==="user" && username){
+    const userDiv=document.createElement("div"); 
+    userDiv.classList.add("user-info");
+    const avatarImg=document.createElement("img"); 
+    avatarImg.classList.add("user-avatar"); 
+    avatarImg.src=avatar||"";
+    avatarImg.onclick=()=>openImage(avatarImg.src);
+    const nameDiv=document.createElement("div"); 
+    nameDiv.classList.add("user-name"); 
+    nameDiv.innerText=username;
+    userDiv.appendChild(avatarImg); 
+    userDiv.appendChild(nameDiv); 
+    msg.appendChild(userDiv);
+  }
+
+  if(type==="image"){const img=document.createElement("img"); img.src=content; img.onclick=()=>openImage(content); msg.appendChild(img);}
+  else if(type==="audio"){const audio=document.createElement("audio"); audio.controls=true; audio.src=content; msg.appendChild(audio);}
+  else msg.appendChild(document.createTextNode(content));
+
+  chatMessages.appendChild(msg); 
+  chatMessages.scrollTop=chatMessages.scrollHeight; 
+  playNotify();
+  saveMessageToFirebase({content,type,sender,timestamp});
+}
+
+// إرسال رسالة
+function sendMessage(){
+  const text=userInput.value.trim(); 
+  if(!text) return;
+  addMessage(text,"user");
+  userInput.value="";
+
+  // إذا احتوت الرسالة على الرقم 25، يرسل البوت حكم عشوائي
+  if(text.includes("25")){
+    setTimeout(()=>sendBotRule(),500);
+  }
+}
+
+// البوت يرسل الحكم كرسالة عادية
+function sendBotRule(){
+  const rule = rules[Math.floor(Math.random()*rules.length)];
+  addMessage(rule,"bot");
+}
+
+function openImage(src){viewerImg.src=src; imageViewer.classList.add("active");}
+function closeImage(){imageViewer.classList.remove("active"); viewerImg.src="";}
+
+const recordBtn=document.getElementById("recordBtn"); let isRecording=false;
+recordBtn.onclick=async ()=>{
+  if(!isRecording){
+    if(navigator.mediaDevices && navigator.mediaDevices.getUserMedia){
+      const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+      mediaRecorder=new MediaRecorder(stream); mediaRecorder.start(); audioChunks=[]; let seconds=0;
+      recordInterval=setInterval(()=>{seconds++; recordTimer.innerText=seconds+"s";},1000);
+      mediaRecorder.addEventListener("dataavailable",e=>{audioChunks.push(e.data);});
+      mediaRecorder.addEventListener("stop",()=>{
+        clearInterval(recordInterval); recordTimer.innerText="0s";
+        const audioBlob=new Blob(audioChunks,{type:"audio/ogg; codecs=opus"});
+        const audioUrl=URL.createObjectURL(audioBlob);
+        addMessage(audioUrl,"user","audio");
+      });
+      recordBtn.textContent="⏹️"; isRecording=true;
+    }
+  }else{mediaRecorder.stop(); recordBtn.textContent="🎤"; isRecording=false;}
+}
+
+function saveMessageToFirebase(msg){
+  const messagesRef = ref(db, "messages");
+  push(messagesRef, msg);
+}
+
+function loadMessages(){
+  const messagesRef = query(ref(db, "messages"), orderByChild("timestamp"));
+  onValue(messagesRef, snapshot => {
+    chatMessages.innerHTML="";
+    snapshot.forEach(snap=>{
+      const m = snap.val();
+      addMessage(m.content, m.sender, m.type, m.timestamp);
+    });
+  });
+}
+
+setInterval(()=>{
+  const messagesRef = ref(db, "messages");
+  onValue(messagesRef, snapshot => {
+    snapshot.forEach(snap=>{
+      const m = snap.val();
+      if(Date.now() - m.timestamp > 30*60*1000){
+        remove(ref(db, "messages/"+snap.key));
+      }
+    });
+  });
+},30*60*1000);
+
+imageInput.addEventListener("change",function(){
+  const file=this.files[0]; if(!file) return;
+  const reader=new FileReader();
+  reader.onload=function(e){addMessage(e.target.result,"user","image");}
+  reader.readAsDataURL(file);
+});
+</script>
+
+</body>
+</html>
